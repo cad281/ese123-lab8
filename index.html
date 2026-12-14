@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Lab 8 SOS in C</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column, each lab section = explanation + a live instrument panel (scope screens stay dark like the real DSO-X) */
+:root{
+  --bg:#eceff3; --panel:#ffffff; --ink:#17212b; --muted:#56636f; --line:#d2d8df;
+  --accent:#1d5bb8; --accent-soft:#dfe8f7; --warn:#b4480f; --warn-soft:#fbe9df; --ok:#17803d;
+  --ch1:#a87b00; --ch2:#11804a;
+  --scr:#0a1017; --grid:#26323f; --grid2:#3a4858; --c1s:#f3d417; --c2s:#3ddc6f; --curs:#e8eef5; --hl:rgba(120,180,255,.20); --part:rgba(255,140,60,.22);
+  --f-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1319; --panel:#151c24; --ink:#e4e9ee; --muted:#97a3af; --line:#2a343f;
+  --accent:#74a9ff; --accent-soft:#1b2a40; --warn:#ff9a62; --warn-soft:#3a2216; --ok:#4fd27f;
+  --ch1:#f2cf4a; --ch2:#4fdc86; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1319; --panel:#151c24; --ink:#e4e9ee; --muted:#97a3af; --line:#2a343f;
+  --accent:#74a9ff; --accent-soft:#1b2a40; --warn:#ff9a62; --warn-soft:#3a2216; --ok:#4fd27f;
+  --ch1:#f2cf4a; --ch2:#4fdc86; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:920px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.2rem,6vw,3.4rem);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(1.6rem,4vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:600}
+p{margin:0;max-width:68ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+header.hero{padding-block:40px 24px;display:grid;gap:14px}
+.hero .lede{font-size:1.1rem;color:var(--muted)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+nav.toc a{font-family:var(--f-mono);font-size:.8rem;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--panel);padding:6px 10px;border-radius:6px}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);color:var(--accent)}
+section.lab{padding-block:40px 8px;border-top:1px solid var(--line);display:grid;gap:18px}
+.steps-tag{font-family:var(--f-mono);font-size:.78rem;color:var(--accent)}
+.stack{display:grid;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+canvas.scope{width:100%;aspect-ratio:10/8;display:block;border-radius:6px;background:var(--scr)}
+canvas.plot{width:100%;aspect-ratio:16/9;display:block}
+canvas.wide{width:100%;aspect-ratio:3/1;display:block;border-radius:6px;background:var(--scr)}
+.bezel{background:#1c232c;border-radius:10px;padding:10px;display:grid;gap:8px}
+.bezel .strip{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--f-mono);font-size:.78rem;color:#c9d3dd}
+.strip .c1{color:#f3d417}.strip .c2{color:#3ddc6f}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.ctrls label{display:grid;gap:4px;font-size:.8rem;color:var(--muted);font-family:var(--f-mono)}
+select,input[type=number]{font:inherit;font-family:var(--f-mono);font-size:.9rem;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+button{font:inherit;font-size:.88rem;font-family:var(--f-mono);padding:7px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+button.key{background:#2b3440;color:#e7edf3;border-color:#3d4855}
+button.key.auto{background:#3b6fd1;border-color:#3b6fd1}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.readout{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-family:var(--f-mono);font-size:.88rem;font-variant-numeric:tabular-nums}
+.readout dt{color:var(--muted)}.readout dd{margin:0}
+.readout .hot{color:var(--accent);font-weight:600}
+.msg{font-size:.9rem;padding:10px 12px;border-radius:8px;background:var(--accent-soft)}
+.msg.warn{background:var(--warn-soft);color:var(--ink);border-left:3px solid var(--warn)}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.why .panel h3{font-size:1.08rem}
+.why .panel p{font-size:.95rem}
+.formula{font-family:var(--f-mono);font-size:1.15rem;padding:10px 14px;background:var(--bg);border-radius:8px;border:1px dashed var(--line);overflow-x:auto}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+tr.cur td{background:var(--accent-soft)}
+.freqs{display:flex;flex-wrap:wrap;gap:6px}
+.freqs button{padding:5px 9px;font-size:.8rem}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.sw{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+svg text{font-family:var(--f-mono)}
+.schem .wire{stroke:var(--ink);stroke-width:2;fill:none}
+.schem .lbl{fill:var(--ink);font-size:11px}
+.schem .sub{fill:var(--muted);font-size:10px}
+.schem .p1{fill:var(--ch1);font-size:11px;font-weight:600}
+.schem .p2{fill:var(--ch2);font-size:11px;font-weight:600}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.part{display:grid;gap:4px;justify-items:start;text-align:left;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-family:var(--f-body);font-size:.85rem}
+.part.on{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.part b{font-family:var(--f-mono);font-size:.8rem}
+.part svg{width:100%;height:40px}
+.detail{display:grid;gap:8px}
+ol.flow{margin:0;padding-left:1.3em;display:grid;gap:6px;max-width:68ch}
+.small{font-size:.86rem;color:var(--muted)}
+.pill{display:inline-block;font-family:var(--f-mono);font-size:.75rem;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+.labnav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:var(--f-mono);font-size:.75rem;color:var(--muted)}
+.labnav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 10px;background:var(--panel)}
+.labnav a[aria-current]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:8px;align-content:start;min-width:0}
+.fcard h3{font-size:1.05rem}
+.fcard .eq{font-family:var(--f-mono);font-size:1.12rem;padding:8px 10px;background:var(--bg);border-radius:6px;overflow-x:auto;white-space:pre}
+.fcard .when{font-size:.92rem}
+.fcard .vars{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.85rem;margin:0}
+.fcard .vars dt{font-family:var(--f-mono);color:var(--accent)}
+.fcard .vars dd{margin:0;color:var(--muted)}
+.fcard .ex{font-size:.86rem;border-top:1px dashed var(--line);padding-top:8px}
+.fcard .ex b{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-right:6px}
+.stepper{display:flex;flex-wrap:wrap;gap:6px}
+.stepper button{padding:5px 10px;font-size:.8rem}
+.qlist{margin:0;padding-left:1.3em;display:grid;gap:8px;max-width:72ch}
+.qlist li span{color:var(--muted);font-size:.9rem;display:block}
+.psu{background:#1c232c;border-radius:10px;padding:12px;display:grid;gap:8px;color:#d9e2ea;font-family:var(--f-mono)}
+.psu .lcd{background:#0d1a24;border-radius:6px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:baseline}
+.psu .big{font-size:1.7rem;color:#5ee08a;font-variant-numeric:tabular-nums}
+.psu .st{font-size:.8rem;padding:2px 8px;border-radius:4px;background:#26323f}
+.psu .st.cc{background:#c2410c;color:#fff}.psu .st.cv{background:#17803d;color:#fff}.psu .st.off{background:#3a4552;color:#aab}
+.plist{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:pq}
+.plist li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;display:grid;gap:8px;counter-increment:pq}
+.plist .q::before{content:"Q" counter(pq) ". ";font-family:var(--f-mono);color:var(--accent);font-weight:600}
+.plist details summary{cursor:pointer;font-family:var(--f-mono);font-size:.85rem;color:var(--accent)}
+.plist details[open] summary{margin-bottom:6px}
+.plist .ans{font-weight:700}
+.plist .work{font-size:.92rem;color:var(--muted)}
+.seg7{display:flex;gap:6px;background:#0b0f14;border-radius:8px;padding:12px 14px;justify-content:center;align-items:center}
+.seg7 svg{width:56px;height:96px}
+.seg7 .s{fill:#2a1416}.seg7 .s.on{fill:var(--segc,#ff3b3b);filter:drop-shadow(0 0 4px var(--segc,#ff3b3b))}
+.leds{display:flex;gap:10px;justify-content:center;align-items:flex-end;background:#0b0f14;border-radius:8px;padding:12px}
+.leds .led{display:grid;justify-items:center;gap:4px;font-family:var(--f-mono);font-size:.7rem;color:#9aa6b2}
+.leds .led i{width:18px;height:18px;border-radius:50%;background:#3a1212;display:block;transition:background .05s,box-shadow .05s}
+.leds .led.on i{background:#ff4040;box-shadow:0 0 10px 3px rgba(255,64,64,.7)}
+.leds .led.usb.on i{background:#3dff7a;box-shadow:0 0 10px 3px rgba(61,255,122,.6)}
+.bits{display:grid;grid-template-columns:auto repeat(8,1fr);gap:3px;align-items:center;font-family:var(--f-mono);font-size:.75rem}
+.bits .bn{text-align:center;color:var(--muted)}
+.bits button{padding:6px 0;font-size:.85rem;min-width:0}
+.bits button.one{background:var(--accent-soft);border-color:var(--accent)}
+.bits .reg{padding-right:6px;color:var(--ink);font-weight:600}
+pre.code{font-family:var(--f-mono);font-size:.82rem;line-height:1.5;background:#0b1118;color:#d6e2ee;border-radius:8px;padding:12px 14px;overflow-x:auto;margin:0;white-space:pre}
+pre.code .c{color:#7f93a8}pre.code .k{color:#ffb86b}pre.code .n{color:#8be9fd}pre.code .hl{background:rgba(255,220,80,.18);display:inline-block;width:100%}
+.tl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(8px,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.tl span{height:26px;background:var(--panel)}.tl span.on{background:#e53935}.tl span.now{outline:2px solid var(--accent);outline-offset:-2px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btnrow button.hw{border-radius:50%;width:58px;height:58px;padding:0;font-size:.72rem;background:#20262e;color:#e8eef5;border:2px solid #47515d;box-shadow:0 3px 0 #11161c}
+.btnrow button.hw:active,.btnrow button.hw.down{transform:translateY(2px);box-shadow:0 1px 0 #11161c;border-color:var(--accent)}
+.flowbox{display:grid;gap:6px;font-family:var(--f-mono);font-size:.8rem}
+.flowbox div{padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg)}
+.flowbox div.now{border-color:var(--accent);background:var(--accent-soft)}
+.checklist{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.checklist li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.checklist li input{margin-top:5px;accent-color:var(--accent)}
+.checklist li.done{opacity:.6}
+.checklist li b.n{font-family:var(--f-mono);color:var(--accent);min-width:2.6em}
+</style>
+<div class="wrap">
+<!--title: Lab 8 SOS in C-->
+<header class="hero">
+  <div class="eyebrow">ESE 123 · Pre-lab 8 + Laboratory 8 · TA walkthrough for beginners</div>
+  <h1>SOS: your first C program</h1>
+  <p class="lede">In Lab 7 you blinked a buzzer in assembly. Now you write the same kind of program in <b>C</b>, which is much easier to read. You will flash <b>Morse code</b> on the six LEDs of your project, use the <b>debugger</b> to switch single LEDs on and off by hand, and then clean the code up with <code>#define</code> and <b>functions</b>. At the end you solder Q6 and R8 for next week.</p>
+  <nav class="labnav" aria-label="All labs"><a href="https://cad281.github.io/ese123-fall2026/">⌂ Home</a><span>ESE 123 labs:</span><a href="https://cad281.github.io/ese123-lab1/">Lab 1</a> <a href="https://cad281.github.io/ese123-lab2/">Lab 2</a> <a href="https://cad281.github.io/ese123-lab3/">Lab 3</a> <a href="https://cad281.github.io/ese123-lab4/">Lab 4</a> <a href="https://cad281.github.io/ese123-lab5/">Lab 5</a> <a href="https://cad281.github.io/ese123-lab6/">Lab 6</a> <a href="https://cad281.github.io/ese123-lab7/">Lab 7</a> <a href="https://cad281.github.io/ese123-lab8/" aria-current="page">Lab 8</a> <a href="https://cad281.github.io/ese123-lab9/">Lab 9</a> <a href="https://cad281.github.io/ese123-lab10/">Lab 10</a> <a href="https://cad281.github.io/ese123-lab11/">Lab 11</a> <a href="https://cad281.github.io/ese123-lab12/">Lab 12</a></nav>
+  <nav class="toc" aria-label="Sections">
+    <a href="#morse">1 · Pre-lab: Morse timing</a>
+    <a href="#ports">2 · Ports, bits &amp; LEDs</a>
+    <a href="#mplab">3 · MPLAB: first program</a>
+    <a href="#debug">4 · Debugger &amp; IO View</a>
+    <a href="#sos">5 · Build the SOS</a>
+    <a href="#clean">6 · #define &amp; functions</a>
+    <a href="#solder">7 · Solder Q6 &amp; R8</a>
+    <a href="#formulas">8 · Formula sheet</a>
+    <a href="#practice">9 · Practice</a>
+    <a href="#report">10 · Report guide</a>
+  </nav>
+</header>
+
+<section class="lab" id="morse">
+  <div class="steps-tag">Pre-lab 8 · questions 1–3</div>
+  <h2>1 · Morse code is just timing</h2>
+  <p>Morse code is <b>binary</b>: the light is either on or off. All the information is in <b>how long</b> it stays on or off, measured in a unit called a <b>dit</b>. Type any text and watch it flash. The grid underneath has one box per dit; red boxes are LED-on time.</p>
+  <div class="two">
+    <div class="panel">
+      <div class="leds" id="mLed"></div>
+      <div class="ctrls"><label for="mTxt">Text (A–Z, 0–9, spaces)<input id="mTxt" value="SOS" style="font:inherit;font-family:var(--f-mono);padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label>
+      <label for="mDit">dit length<select id="mDit"><option value="100">100 ms</option><option value="200" selected>200 ms</option><option value="400">400 ms</option></select></label></div>
+      <div class="tl" id="mTl" aria-label="Timeline, one box per dit"></div>
+      <dl class="readout" id="mOut"></dl>
+    </div>
+    <div class="panel">
+      <h3>The four timing rules</h3>
+      <div class="tblwrap"><table><thead><tr><th>Element</th><th>LED on</th><th>Then dark</th></tr></thead><tbody>
+        <tr><td>dot •</td><td class="num">1 dit</td><td class="num">1 dit</td></tr>
+        <tr><td>dash —</td><td class="num">3 dits</td><td class="num">1 dit</td></tr>
+        <tr><td>end of a letter</td><td>—</td><td class="num">3 dits total (add 2)</td></tr>
+        <tr><td>end of a word</td><td>—</td><td class="num">7 dits total (add 4 more)</td></tr>
+      </tbody></table></div>
+      <div class="msg" id="mCode"></div>
+    </div>
+  </div>
+  <div class="why">
+    <div class="panel"><h3>Why letters need a longer gap</h3><p>“I” is •• and “S” is •••. Without a longer gap, “IS” (•• •••) would look exactly like “5” (•••••). The 3-dit gap between letters tells them apart.</p></div>
+    <div class="panel"><h3>Why we only add 2 dits after a letter</h3><p>Every dot and dash already ends with 1 dit of dark time. So to reach 3 dits after a letter, the code only adds <b>2 more</b> (400 ms at 200 ms/dit). For a word you need 7 total, so you add another 4 (800 ms).</p></div>
+    <div class="panel"><h3>Counting the time of one symbol</h3><p>Add up every box: on-time + dark-time of each dot/dash, plus the extra letter gap. Try typing a single digit above and read the total; it’s the same method as pre-lab question 1.</p></div>
+  </div>
+</section>
+
+<section class="lab" id="ports">
+  <div class="steps-tag">Pre-lab 8 · questions 4–5 · Lab 8 introduction</div>
+  <h2>2 · Ports, bits and active-low LEDs</h2>
+  <p>The ATmega4809 talks to the outside world through <b>ports</b> (PORTA, PORTC, …). Each port has 8 pins, one per <b>bit</b>, numbered 7 (left) to 0 (right). Two registers control a port: <code>DIR</code> (1 = output, 0 = input) and <code>OUT</code> (the voltage you put on an output pin: 1 = high, 0 = low). Click bits below and watch the LEDs.</p>
+  <div class="two">
+    <div class="panel">
+      <div class="bits" id="pBits"></div>
+      <div class="leds" id="pLed"></div>
+      <div class="msg" id="pMsg"></div>
+      <div class="btnrow"><button id="pReset">Reset (all 0 = power-up)</button><button id="pDemo">Show a working setting</button></div>
+    </div>
+    <div class="panel">
+      <h3>How an LED gets lit on this board</h3>
+      <ol class="qlist">
+        <li><b>Q5 must be on.</b> Q5 is a <i>pnp</i> transistor that feeds power to the row of six LEDs. Its base is on <b>PC0</b>. A pnp turns on when you drive it <b>low (0)</b>, so PC0 must be an output (PORTC_DIR bit 0 = 1) and set to 0.</li>
+        <li><b>The LED’s own pin must be low.</b> The LEDs connect through resistor pack RP2 to <b>PA5…PA0</b>. Current flows from Q5 through the LED into the pin only when that pin is 0. This is called <b>active-low</b>.</li>
+        <li>So <code>PORTA_OUT = 0b11111111</code> means <i>all LEDs off</i>, and <code>0b00000000</code> means <i>all on</i>. It feels backwards, and that’s normal.</li>
+      </ol>
+      <p class="small">Reading the schematic (pre-lab Q4): follow each LED D2…D7 to RP2, then to the microcontroller pin name (PA<i>n</i>) and its package pin number (P$<i>nn</i>). The handout gives you D2 → PORTA bit 5 → pin 38 as a start.</p>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="mplab">
+  <div class="steps-tag">Handout steps 1–16</div>
+  <h2>3 · MPLAB X: create a project and make dots</h2>
+  <p>Tick the boxes as you go. The program below is the starting point: it turns all six LEDs on for 200 ms, off for 200 ms, forever. That’s an endless stream of <b>dots</b>.</p>
+  <div class="two">
+    <ol class="checklist">
+      <li><input type="checkbox"><b class="n">1–2</b><span>Plug the programming fixture into the outlet and your computer’s USB. Power switch <b>off</b>, insert your board, switch <b>on</b>.</span></li>
+      <li><input type="checkbox"><b class="n">3–7</b><span>MPLAB → <b>File › New Project…</b> → Categories <b>Microchip Embedded</b> → <b>Application Project(s)</b> → Next.</span></li>
+      <li><input type="checkbox"><b class="n">8</b><span>Family <b>8-bit AVR MCUs</b>, Device <b>ATmega4809</b>, Tool <b>Snap-SN:…</b> (your programmer’s serial number) → Next.</span></li>
+      <li><input type="checkbox"><b class="n">9–10</b><span>Compiler <b>XC8</b> → Next. Project name with <b>no spaces</b> → Finish.</span></li>
+      <li><input type="checkbox"><b class="n">11–13</b><span>Right-click <b>Source Files › New › avr-main.c…</b>, give it a meaningful name, delete the pre-loaded text.</span></li>
+      <li><input type="checkbox"><b class="n">14</b><span>Type the program. Comments are optional; punctuation is <b>not</b>: every <code>;</code>, <code>{</code> and <code>}</code> matters.</span></li>
+      <li><input type="checkbox"><b class="n">15</b><span>Click the <b>hammer</b> (Build). Look for <b>BUILD SUCCESSFUL</b>. Red text? Click the blue link to jump to the line and check punctuation.</span></li>
+      <li><input type="checkbox"><b class="n">16</b><span>Click <b>Make and Program Device</b>. Ignore the “config settings” warning. Last line: <b>Programming Complete</b>. Your LEDs flash dots.</span></li>
+    </ol>
+    <div class="panel">
+      <pre class="code" id="cFirst"></pre>
+      <p class="small">This matches the structure of the handout’s program; type the handout’s exact version in lab. Tap a line to see what it means.</p>
+      <div class="msg" id="cExplain">Tap a line of code.</div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="debug">
+  <div class="steps-tag">Handout steps 17–34</div>
+  <h2>4 · The debugger: pause the chip and flip bits by hand</h2>
+  <p>The debugger lets you stop the microcontroller on a line (a <b>breakpoint</b>), then look at and change its registers. Step through the handout’s debugger session below.</p>
+  <div class="two">
+    <div class="panel">
+      <div class="stepper" id="dStep"></div>
+      <pre class="code" id="dCode"></pre>
+      <div class="msg" id="dMsg"></div>
+    </div>
+    <div class="panel">
+      <h3>IO View › PORTA › OUT</h3>
+      <div class="bits" id="dBits"></div>
+      <div class="leds" id="dLed"></div>
+      <p class="small">In IO View a <b>filled box = 1 (high)</b>, empty = 0. Clicking a bit changes the real pin right away. Bits 6 and 7 aren’t connected to anything yet.</p>
+    </div>
+  </div>
+  <div class="why">
+    <div class="panel"><h3>Why the LEDs are dark at the breakpoint</h3><p>The chip stopped <i>before</i> running <code>PORTA_OUT = 0b00000000</code>. OUT still holds 0xFF (all high), and high means off for active-low LEDs.</p></div>
+    <div class="panel"><h3>Why clearing bit 0 lights the rightmost LED</h3><p>Bit 0 is PA0, wired to the rightmost LED. Clearing it pulls that pin low, so current flows through that one LED. This is how you test each LED before trusting your program.</p></div>
+  </div>
+</section>
+
+<section class="lab" id="sos">
+  <div class="steps-tag">Handout steps 35–45</div>
+  <h2>5 · Build S, then O, then SOS</h2>
+  <p>Build the message one letter at a time. Pick a stage to see the code and its timing; press <b>Run</b> to watch the LEDs.</p>
+  <div class="two">
+    <div class="panel">
+      <div class="tabs" id="sTabs"></div>
+      <pre class="code" id="sCode" style="max-height:420px;overflow:auto"></pre>
+    </div>
+    <div class="panel">
+      <div class="leds" id="sLed"></div>
+      <div class="tl" id="sTl"></div>
+      <div class="btnrow"><button id="sRun" class="on">Run</button></div>
+      <dl class="readout" id="sOut"></dl>
+      <div class="msg" id="sMsg"></div>
+    </div>
+  </div>
+  <div class="why">
+    <div class="panel"><h3>“It’s hissing at you”</h3><p>With only the S code inside <code>while(1)</code>, the loop repeats forever: SSSSSS… That’s expected at step 38.</p></div>
+    <div class="panel"><h3>Where the extra delays go</h3><p>After the 3rd dot of a letter add <code>_delay_ms(400)</code> (2 dits). After the last S of the word add <code>_delay_ms(800)</code> more, so the total dark time is 7 dits before SOS repeats.</p></div>
+    <div class="panel"><h3>Print to PDF now</h3><p>Step 45: save this <b>first SOS code</b> as a PDF before you change it. The report asks for both the first and the final version.</p></div>
+  </div>
+</section>
+
+<section class="lab" id="clean">
+  <div class="steps-tag">Handout steps 46–64</div>
+  <h2>6 · Make the code nice: #define, then functions</h2>
+  <p>The program works, but it repeats itself. Each step below makes it shorter and easier to change. The LEDs behave exactly the same at every step. Only the code gets better.</p>
+  <div class="two">
+    <div class="panel">
+      <div class="tabs" id="rTabs"></div>
+      <pre class="code" id="rCode" style="max-height:460px;overflow:auto"></pre>
+    </div>
+    <div class="panel">
+      <dl class="readout" id="rOut"></dl>
+      <div class="msg" id="rMsg"></div>
+      <div class="msg warn">A function must be written <b>above</b> the first place it is used (dot and dash above S and O, all of them above main), or the compiler won’t recognise it.</div>
+      <div class="msg"><code>#define dit 200</code> has <b>no semicolon</b>. It is a preprocessor find-and-replace, not a C statement. Use <b>Edit › Replace…</b> to swap <code>_delay_ms (200)</code> for <code>_delay_ms (dit)</code>. You should see 15 matches.</div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="solder">
+  <div class="steps-tag">Circuit construction for next week</div>
+  <h2>7 · Solder R8 and Q6</h2>
+  <div class="two">
+    <div class="parts" id="parts"></div>
+    <div class="panel detail" id="partDetail"></div>
+  </div>
+  <ol class="checklist">
+    <li><input type="checkbox"><b class="n">1</b><span>Install R8 = 240 Ω (red, yellow, brown, gold) on the component (top) side.</span></li>
+    <li><input type="checkbox"><b class="n">2</b><span>Install Q6 with its <b>metal side above the bold white line</b> of the outline. The fixture shelf stops it falling out.</span></li>
+    <li><input type="checkbox"><b class="n">3</b><span>Solder and trim. Then power off, remove the board, disconnect the fixture (step 64).</span></li>
+  </ol>
+</section>
+
+<section class="lab" id="formulas">
+  <h2>8 · Formula sheet</h2>
+  <div class="fgrid" id="formulasHost"></div>
+</section>
+
+<section class="lab" id="practice">
+  <h2>9 · Practice questions</h2>
+  <p>New questions on the same ideas as the pre-lab and quiz, with different numbers. Try first, then open the answer.</p>
+  <ol class="plist" id="practiceHost"></ol>
+</section>
+
+<section class="lab" id="report">
+  <h2>10 · Report guide</h2>
+  <div class="why">
+    <div class="panel"><h3>Assembly vs C (4 pts)</h3><p>One paragraph. Compare what you had to think about in Lab 7 (registers, cycle counting, every instruction) with today (named registers, <code>_delay_ms</code>, functions). Mention readability, how long it took, control over timing, and portability. Use one concrete example from each lab.</p></div>
+    <div class="panel"><h3>First SOS code (3 pts)</h3><p>The PDF you printed at step 45: dots and dashes written out longhand with numeric delays.</p></div>
+    <div class="panel"><h3>Final SOS code (3 pts)</h3><p>The PDF from step 63: <code>#define dit</code>, functions <code>dot</code>, <code>dash</code>, <code>S</code>, <code>O</code>, <code>setup</code>, and a short <code>main</code> that reads like an outline. Keep the comments.</p></div>
+  </div>
+</section>
+
+</div>
+<script>
+(()=>{
+
+const TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=x=>{x=clamp(x);return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2};
+const lerp=(a,b,k)=>a+(b-a)*k;
+
+let P={};
+function refresh(){const cs=getComputedStyle(document.documentElement);
+  ['--scr','--grid','--grid2','--c1s','--c2s','--curs','--hl','--part','--ink','--muted','--line','--accent','--warn','--ch1','--ch2','--panel','--bg','--f-mono'].forEach(k=>P[k.slice(2)]=cs.getPropertyValue(k).trim());}
+refresh();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function fmt(v,u,d=3){if(!isFinite(v))return '—';if(v===0)return '0 '+u;const a=Math.abs(v);
+  const pre=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  for(const [m,p] of pre){if(a>=m*0.9995){return Number((v/m).toPrecision(d))+' '+p+u}}
+  return Number((v/1e-12).toPrecision(d))+' p'+u;}
+const steps125=(lo,hi)=>{const r=[];for(let e=-7;e<=1;e++)for(const m of [1,2,5]){const v=m*Math.pow(10,e);if(v>=lo*0.999&&v<=hi*1.001)r.push(+v.toPrecision(3))}return r};
+const TDIV=steps125(1e-5,1), VDIV=steps125(2e-3,5);
+function fillSelect(sel,list,unit,val){sel.innerHTML=list.map(v=>`<option value="${v}">${fmt(v,unit)}/div</option>`).join('');sel.value=String(val)}
+
+function fit(cv){const dpr=window.devicePixelRatio||1;const w=cv.clientWidth,h=cv.clientHeight;
+  const W=Math.round(w*dpr),H=Math.round(h*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return {ctx,w,h};}
+
+// Generic scope: 10 x 8 divisions, screen time from -pos*tdiv to (10-pos)*tdiv, trigger at t=0
+function drawScope(cv,o){
+  const {ctx,w,h}=fit(cv); if(!w)return;
+  const tdiv=o.tdiv,pos=o.pos??5,tL=-pos*tdiv,span=10*tdiv,dx=w/10,dy=h/8;
+  const X=t=>(t-tL)/span*w, T=x=>tL+x/w*span;
+  ctx.fillStyle=P.scr;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle=P.grid;ctx.lineWidth=1;ctx.setLineDash([1,3]);ctx.beginPath();
+  for(let i=1;i<10;i++){ctx.moveTo(i*dx+.5,0);ctx.lineTo(i*dx+.5,h)}
+  for(let j=1;j<8;j++){ctx.moveTo(0,j*dy+.5);ctx.lineTo(w,j*dy+.5)}
+  ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle=P.grid2;ctx.beginPath();ctx.moveTo(0,h/2+.5);ctx.lineTo(w,h/2+.5);ctx.moveTo(w/2+.5,0);ctx.lineTo(w/2+.5,h);
+  for(let i=0;i<50;i++){const x=i*dx/5+.5;ctx.moveTo(x,h/2-3);ctx.lineTo(x,h/2+3)}
+  for(let j=0;j<40;j++){const y=j*dy/5+.5;ctx.moveTo(w/2-3,y);ctx.lineTo(w/2+3,y)}
+  ctx.stroke();
+  // trigger position marker
+  ctx.fillStyle=P.accent;ctx.beginPath();const tx=X(0);ctx.moveTo(tx-5,0);ctx.lineTo(tx+5,0);ctx.lineTo(tx,7);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+  const g={ctx,w,h,dx,dy,X,T,tdiv,Y:(v,vdiv,off=0)=>h/2-(v/vdiv)*dy-off*dy};
+  o.under&&o.under(g);
+  const prog=o.progress??1;
+  for(const tr of o.traces){
+    ctx.strokeStyle=tr.color;ctx.lineWidth=tr.width||2;ctx.globalAlpha=tr.alpha??1;
+    ctx.shadowColor=tr.color;ctx.shadowBlur=reduce?0:6;ctx.beginPath();
+    const N=Math.ceil(w*1.5),end=Math.floor(N*prog);
+    for(let i=0;i<=end;i++){const x=i/N*w;const y=g.Y(tr.fn(T(x)),tr.vdiv,tr.off||0);
+      const yc=Math.max(-20,Math.min(h+20,y));i?ctx.lineTo(x,yc):ctx.moveTo(x,yc)}
+    ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
+    if(prog<1&&!reduce){const x=end/N*w;ctx.fillStyle=tr.color;ctx.beginPath();ctx.arc(x,g.Y(tr.fn(T(x)),tr.vdiv,tr.off||0),3,0,TAU);ctx.fill()}
+  }
+  o.over&&o.over(g);
+  ctx.restore();
+}
+function hline(g,y,dash,color,label,right){const c=g.ctx;c.strokeStyle=color;c.lineWidth=1.3;c.setLineDash(dash);c.beginPath();c.moveTo(0,y);c.lineTo(g.w,y);c.stroke();c.setLineDash([]);
+  if(label){c.font=`11px ${P['f-mono']}`;c.fillStyle=color;c.textAlign=right?'right':'left';c.fillText(label,right?g.w-6:6,y-5)}}
+function vline(g,x,dash,color,label){const c=g.ctx;c.strokeStyle=color;c.lineWidth=1.3;c.setLineDash(dash);c.beginPath();c.moveTo(x,0);c.lineTo(x,g.h);c.stroke();c.setLineDash([]);
+  if(label){c.font=`11px ${P['f-mono']}`;c.fillStyle=color;c.textAlign='left';c.fillText(label,x+4,g.h-8)}}
+function tag(g,x,y,text,color){const c=g.ctx;c.font=`600 12px ${P['f-mono']}`;const m=c.measureText(text).width;
+  x=Math.max(4,Math.min(g.w-m-12,x));c.fillStyle='rgba(10,16,23,.85)';c.fillRect(x,y-14,m+8,19);c.fillStyle=color;c.textAlign='left';c.fillText(text,x+4,y)}
+
+// visibility-driven animation loop
+const vis=new Map();const io=new IntersectionObserver(es=>es.forEach(e=>vis.set(e.target,e.isIntersecting)),{rootMargin:'100px'});
+const anims=[];function anim(el,fn){io.observe(el);anims.push([el,fn]);vis.set(el,true)}
+let t0=performance.now();
+function loop(now){const t=(now-t0)/1000;for(const [el,fn] of anims){if(vis.get(el))fn(t)}requestAnimationFrame(loop)}
+
+
+window.FORMULAS=[{"name": "Morse element timing", "eq": "dot  = 1 on + 1 off\ndash = 3 on + 1 off", "when": "Writing the delay for each flash.", "ex": "dit = 200 ms → dot = 200 ms on, 200 ms off; dash = 600 ms on, 200 ms off."}, {"name": "Gaps between letters and words", "eq": "letter gap = 3 dits (add 2)\nword gap   = 7 dits (add 4 more)", "when": "Choosing the extra _delay_ms after a letter or word. Each dot/dash already ends with 1 dit of dark.", "ex": "At 200 ms/dit add 400 ms after a letter and another 800 ms after the last letter of a word."}, {"name": "Total time of a message", "eq": "T = (number of dits) × dit", "when": "Pre-lab timing questions. Count on dits + every dark dit, including the gaps.", "ex": "“E” = 1 on + 1 off + 2 letter gap = 4 dits = 0.8 s at 200 ms."}, {"name": "Bit n mask", "eq": "bit n ↔ 2ⁿ = 1&lt;&lt;n", "when": "Writing a binary constant for one pin.", "vars": [["bit 0", "0b00000001 = 1"], ["bit 5", "0b00100000 = 32"], ["bit 7", "0b10000000 = 128"]], "ex": "PC0 → 0b00000001."}, {"name": "Port registers", "eq": "DIR: 1 = output, 0 = input\nOUT: 1 = high, 0 = low", "when": "Setting up any pin before using it.", "ex": "PORTC_DIR = 0b00000001 makes only PC0 an output."}, {"name": "Active-low LEDs and pnp switches", "eq": "LED on ⇔ its PAn pin = 0  AND  Q5 on (PC0 = 0)", "when": "Predicting which LEDs light for given PORTA_OUT / PORTC_OUT values.", "ex": "PORTA_OUT = 0b11111011 with Q5 on → only PA2’s LED lights."}];
+window.PRACTICE=[{"q": "With a dit of 150 ms, how long does the letter “K” (— • —) take including its letter gap?", "a": "1.8 s (12 dits)", "work": "On 3, off 1, on 1, off 1, on 3, off 1 = 10 dits, then 2 extra dits of letter gap = 12 dits. 12 × 150 ms = 1.8 s."}, {"q": "How many dits does one full SOS loop take (including the 7-dit word gap at the end)?", "a": "34 dits", "work": "S = 3 dots (6) + 2 = 8; O = 3 dashes (12) + 2 = 14; S = 8 but the word gap adds 4 more → 12. 8 + 14 + 12 = 34 dits = 6.8 s at 200 ms."}, {"q": "PORTA_DIR = 0b11111111, PORTC_DIR = 0b00000001, PORTC_OUT = 0b11111110 and PORTA_OUT = 0b11101111. Which PORTA bit’s LED is lit?", "a": "PA4 only", "work": "Q5 is on (PC0 output, low). Active-low: the only 0 among bits 5…0 of PORTA_OUT is bit 4."}, {"q": "Same as above but PORTC_OUT = 0b11111111. How many LEDs light?", "a": "None", "work": "PC0 high turns the pnp transistor Q5 off, so the LED row has no power regardless of PORTA."}, {"q": "Write the binary constant that has only bit 3 set.", "a": "0b00001000", "work": "Bits are numbered from 0 on the right: 2³ = 8."}, {"q": "Why does <code>#define dit 200;</code> (with a semicolon) cause errors?", "a": "The ; gets pasted too", "work": "#define is find-and-replace, so <code>_delay_ms(3*dit)</code> becomes <code>_delay_ms(3*200;)</code>, which is a syntax error."}, {"q": "Your program calls <code>S()</code> inside <code>main</code>, but S is written below main. What happens?", "a": "Compile error/warning", "work": "C must know about a function before it is used. Put S (and dot/dash before it) above main."}, {"q": "What does this text mean if 1 box = 1 dit: ■■■□■□■■■□□□■? (■ on, □ off)", "a": "K, followed by the first flash of the next letter", "work": "■■■ = dash, □ = 1 dit dark, ■ = dot, □, ■■■ = dash, then □□□ = a 3-dit letter gap. — • — is K. The last ■ belongs to the next letter."}];
+// ---- shared additions for the lab series ----
+const E24=[1.0,1.1,1.2,1.3,1.5,1.6,1.8,2.0,2.2,2.4,2.7,3.0,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+function e24Near(v){const e=Math.floor(Math.log10(v));let best=1e99,bv=v;for(const d of [e-1,e,e+1])for(const m of E24){const c=m*Math.pow(10,d);if(Math.abs(Math.log(c/v))<Math.abs(Math.log(best/v))){best=c;bv=c}}return +bv.toPrecision(3)}
+function logAxes(ctx,w,h,pad,fx,fy,xt,yt,xl,yl){
+  ctx.fillStyle=P.panel;ctx.fillRect(0,0,w,h);ctx.strokeStyle=P.line;ctx.lineWidth=1;ctx.font=`10px ${P['f-mono']}`;ctx.fillStyle=P.muted;
+  ctx.textAlign='center';for(const [v,l] of xt){const x=fx(v);ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();ctx.fillText(l,x,h-pad.b+14)}
+  ctx.textAlign='right';for(const [v,l] of yt){const y=fy(v);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(l,pad.l-5,y+3)}
+  ctx.textAlign='center';ctx.fillText(xl,(pad.l+w-pad.r)/2,h-3);
+  ctx.save();ctx.translate(11,(pad.t+h-pad.b)/2);ctx.rotate(-Math.PI/2);ctx.fillText(yl,0,0);ctx.restore();}
+// General x-y plot. o: {x:[min,max], y:[min,max], logx, xt:[[v,label]], yt, xl, yl, series:[{fn|pts, color, dots, width, dash}], marks:[{x,y,color,label,ring}], hl:[x0,x1]}
+function plot(cv,o){const {ctx,w,h}=fit(cv);if(!w)return null;const pad={l:o.padl||54,r:14,t:12,b:32};
+  const lx=v=>o.logx?Math.log10(v):v;const X0=lx(o.x[0]),X1=lx(o.x[1]);
+  const fx=v=>pad.l+(lx(v)-X0)/(X1-X0)*(w-pad.l-pad.r),fy=v=>pad.t+(1-(v-o.y[0])/(o.y[1]-o.y[0]))*(h-pad.t-pad.b);
+  logAxes(ctx,w,h,pad,fx,fy,o.xt,o.yt,o.xl,o.yl);
+  ctx.save();ctx.beginPath();ctx.rect(pad.l,pad.t,w-pad.l-pad.r,h-pad.t-pad.b);ctx.clip();
+  if(o.hl){ctx.fillStyle=P.hl;ctx.fillRect(fx(o.hl[0]),pad.t,fx(o.hl[1])-fx(o.hl[0]),h-pad.t-pad.b)}
+  for(const s of o.series){ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineWidth=s.width||2.2;ctx.setLineDash(s.dash||[]);
+    let pts=s.pts;if(s.fn){pts=[];for(let i=0;i<=300;i++){const xv=o.logx?Math.pow(10,X0+(X1-X0)*i/300):o.x[0]+(o.x[1]-o.x[0])*i/300;pts.push([xv,s.fn(xv)])}}
+    if(s.line!==false){ctx.beginPath();pts.forEach(([a,b],i)=>{const X=fx(a),Y=fy(b);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke()}
+    ctx.setLineDash([]);if(s.dots)for(const [a,b] of pts){ctx.beginPath();ctx.arc(fx(a),fy(b),s.r||3.5,0,TAU);ctx.fill()}}
+  ctx.restore();
+  for(const m of o.marks||[]){const X=fx(m.x),Y=fy(m.y);ctx.strokeStyle=m.color||P.accent;ctx.fillStyle=m.color||P.accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,Y,m.ring?7:4,0,TAU);m.ring?ctx.stroke():ctx.fill();
+    if(m.label){ctx.font=`600 11px ${P['f-mono']}`;const right=X>w*0.65;ctx.textAlign=right?'right':'left';ctx.fillText(m.label,X+(right?-10:10),Math.max(pad.t+12,Y-8))}}
+  return {fx,fy,pad,w,h,ctx};}
+// Formula cards from window.FORMULAS
+function renderFormulas(el,list){el.innerHTML=list.map(f=>`<div class="fcard"><h3>${f.name}</h3><div class="eq">${f.eq}</div><p class="when"><b>Use it when:</b> ${f.when}</p>${f.vars?`<dl class="vars">${f.vars.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`:''}${f.ex?`<p class="ex"><b>Example</b>${f.ex}</p>`:''}</div>`).join('')}
+const fEl=document.getElementById('formulasHost');if(fEl&&window.FORMULAS)renderFormulas(fEl,window.FORMULAS);
+
+const NS='http://www.w3.org/2000/svg';
+const zig=(x,y0,y1)=>{const n=6,h=(y1-y0)/(n+1);let d=`M${x} ${y0} v${h/2}`;for(let i=0;i<n;i++)d+=` l${i%2?-8:8} ${h/2} l${i%2?8:-8} ${h/2}`;return d+` V${y1}`};
+const zigH=(y,x0,x1)=>{const n=6,w=(x1-x0)/(n+1);let d=`M${x0} ${y} h${w/2}`;for(let i=0;i<n;i++)d+=` l${w/2} ${i%2?-7:7} l${w/2} ${i%2?7:-7}`;return d+` H${x1}`};
+const src=(cx,cy,lbl)=>`<circle cx="${cx}" cy="${cy}" r="16" class="wire"/><text x="${cx}" y="${cy-4}" text-anchor="middle" class="lbl">+</text><text x="${cx}" y="${cy+11}" text-anchor="middle" class="lbl">−</text><text x="${cx-22}" y="${cy+4}" text-anchor="end" class="lbl">${lbl}</text>`;
+const meter=(cx,cy,l)=>`<circle cx="${cx}" cy="${cy}" r="15" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/><text x="${cx}" y="${cy+5}" text-anchor="middle" style="fill:var(--accent);font-size:14px;font-weight:600">${l}</text>`;
+// moving dots along SVG paths
+function dotLayer(svg,specs){const g=document.createElementNS(NS,'g');svg.appendChild(g);const ds=[];
+  for(const s of specs){const p=svg.querySelector('#'+s.id);if(!p)continue;const L=p.getTotalLength();const n=Math.max(3,Math.round(L/s.gap||L/20));
+    for(let i=0;i<n;i++){const c=document.createElementNS(NS,'circle');c.setAttribute('r','2.6');c.setAttribute('fill',s.color||'var(--accent)');g.appendChild(c);ds.push({c,p,L,s:i*L/n,spec:s})}}
+  return t=>{for(const d of ds){const sp=d.spec.speed();const pos=((d.s+(reduce?0:t)*sp)%d.L+d.L)%d.L;const pt=d.p.getPointAtLength(pos);d.c.setAttribute('cx',pt.x);d.c.setAttribute('cy',pt.y);d.c.setAttribute('opacity',sp===0?0:0.9)}}}
+
+// resistor & part drawings (BAND index 10 = gold)
+const BAND=['#111','#7a4a1e','#d32f2f','#f57c00','#fdd835','#2e7d32','#1e63d6','#7b3fb5','#8a8a8a','#f4f4f4','#c9a227'];
+const resSVG=b=>`<svg viewBox="0 0 160 40"><line x1="0" y1="20" x2="160" y2="20" stroke="#9aa3ad" stroke-width="3"/><rect x="38" y="8" width="84" height="24" rx="10" fill="${b.length>4?'#9cc3e6':'#d8c49a'}"/>${b.map((c,i)=>`<rect x="${(i===b.length-1?100:50)+(i===b.length-1?6:i*13)}" y="8" width="7" height="24" fill="${BAND[c]}"/>`).join('')}</svg>`;
+function renderPractice(el,list){el.innerHTML=list.map(p=>`<li><div class="q">${p.q}</div><details><summary>Show answer</summary><div class="ans">${p.a}</div><div class="work">${p.work}</div></details></li>`).join('')}
+const pEl=document.getElementById('practiceHost');if(pEl&&window.PRACTICE)renderPractice(pEl,window.PRACTICE);
+
+/* ---- MCU helpers shared by Labs 8–12 ---- */
+const SEG={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg',A:'abcefg',b:'fgcde',C:'afed',c:'ged',d:'bcdeg',E:'afged',F:'afge',h:'fgec',H:'fbgec',L:'fed',n:'ceg',o:'cdeg',P:'abfge',r:'eg',S:'afgcd',t:'fged',U:'bcdef',u:'cde',y:'fgbcd','-':'g',' ':''};
+function seg7Digit(ch,dp){const on=s=>SEG[ch]!=null&&SEG[ch].includes(s)?' on':'';
+  return `<svg viewBox="0 0 56 96" aria-hidden="true"><polygon class="s${on('a')}" points="10,4 44,4 38,10 16,10"/><polygon class="s${on('b')}" points="46,6 46,44 40,40 40,12"/><polygon class="s${on('c')}" points="46,52 46,90 40,84 40,56"/><polygon class="s${on('d')}" points="10,92 44,92 38,86 16,86"/><polygon class="s${on('e')}" points="8,52 8,90 14,84 14,56"/><polygon class="s${on('f')}" points="8,6 8,44 14,40 14,12"/><polygon class="s${on('g')}" points="12,48 16,44 38,44 42,48 38,52 16,52"/><circle class="s${dp?' on':''}" cx="52" cy="90" r="3.5"/></svg>`}
+function seg7(el,chars,dps=[]){el.innerHTML=chars.map((c,i)=>seg7Digit(String(c),dps[i])).join('');el.setAttribute('aria-label','Display shows '+chars.join(''))}
+function leds(el,list){el.innerHTML=list.map(l=>`<div class="led${l.on?' on':''}${l.cls?' '+l.cls:''}"><i></i>${l.name}</div>`).join('')}
+function bitsUI(el,regs,onChange){/* regs:[{name,val}] */
+  const draw=()=>{let h='<span></span>'+[7,6,5,4,3,2,1,0].map(b=>`<span class="bn">${b}</span>`).join('');
+    regs.forEach((r,ri)=>{h+=`<span class="reg">${r.name}</span>`+[7,6,5,4,3,2,1,0].map(b=>{const v=(r.val>>b)&1;return `<button data-r="${ri}" data-b="${b}" class="${v?'one':''}" aria-label="${r.name} bit ${b} = ${v}">${v}</button>`}).join('')});
+    el.innerHTML=h;el.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{const r=regs[+bt.dataset.r];r.val^=1<<+bt.dataset.b;draw();onChange&&onChange()})};
+  draw();return draw}
+const bin8=v=>'0b'+(v&255).toString(2).padStart(8,'0');
+function codeHTML(src,hl=[]){const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  return src.split('\n').map((l,i)=>{let e=esc(l).replace(/(\/\/.*)$/,'<span class="c">$1</span>').replace(/\b(while|if|else|for|do|return|void|int|char|float|unsigned|#define|#include)\b/g,'<span class="k">$1</span>');return hl.includes(i)?`<span class="hl">${e}</span>`:e}).join('\n')}
+function checklist(el){el.querySelectorAll('li').forEach(li=>{const cb=li.querySelector('input');if(cb)cb.onchange=()=>li.classList.toggle('done',cb.checked)})}
+document.querySelectorAll('ol.checklist,ul.checklist').forEach(checklist);
+
+/* ===== Lab 8 ===== */
+const MORSE={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.'};
+// returns array of booleans, one per dit
+function morseDits(txt){const out=[];const words=txt.toUpperCase().trim().split(/\s+/).filter(Boolean);
+  words.forEach((w,wi)=>{[...w].filter(c=>MORSE[c]).forEach((c,ci,arr)=>{for(const s of MORSE[c]){const n=s=='.'?1:3;for(let i=0;i<n;i++)out.push(1);out.push(0)}
+    if(ci<arr.length-1){out.push(0,0)}});out.push(0,0,0,0,0,0)});return out}
+const six=on=>['D2','D3','D4','D5','D6','D7'].map(n=>({name:n,on}));
+const M={dits:[],t0:0};
+function mUpd(){const txt=$('#mTxt').value.replace(/[^A-Za-z0-9 ]/g,'');M.dits=morseDits(txt||'SOS');const dit=+$('#mDit').value;
+  $('#mTl').innerHTML=M.dits.map(b=>`<span class="${b?'on':''}"></span>`).join('');
+  const on=M.dits.filter(Boolean).length;
+  $('#mOut').innerHTML=`<dt>total length</dt><dd class="hot">${M.dits.length} dits = ${(M.dits.length*dit/1000).toFixed(1)} s (repeats)</dd><dt>LED on</dt><dd>${on} dits</dd><dt>LED off</dt><dd>${M.dits.length-on} dits</dd>`;
+  $('#mCode').innerHTML='<b>Code:</b> '+(txt||'SOS').toUpperCase().split('').map(c=>c==' '?' / ':(MORSE[c]?`${c} <span class="mono">${MORSE[c].replace(/\./g,'•').replace(/-/g,'—')}</span>`:'')).join('&nbsp;&nbsp; ')}
+$('#mTxt').oninput=mUpd;$('#mDit').onchange=mUpd;mUpd();
+let mLast=-1;anim($('#mLed'),t=>{const dit=+$('#mDit').value/1000;const i=reduce?0:Math.floor(t/dit)%M.dits.length;if(i===mLast)return;mLast=i;
+  leds($('#mLed'),six(!!M.dits[i]));const sp=$('#mTl').children;for(let k=0;k<sp.length;k++)sp[k].classList.toggle('now',k===i)});
+
+/* ports */
+const PR=[{name:'PORTA_OUT',val:0},{name:'PORTC_DIR',val:0},{name:'PORTC_OUT',val:0}];
+function pUpd(){const q5=((PR[1].val&1)===1)&&((PR[2].val&1)===0);const a=PR[0].val;
+  leds($('#pLed'),[5,4,3,2,1,0].map((b,i)=>({name:'D'+(i+2)+' PA'+b,on:q5&&!((a>>b)&1)})));
+  const m=$('#pMsg');
+  if(!(PR[1].val&1)){m.className='msg warn';m.innerHTML='PC0 is an <b>input</b> (PORTC_DIR bit 0 = 0), so it can’t drive Q5. Set PORTC_DIR bit 0 to 1.'}
+  else if(PR[2].val&1){m.className='msg warn';m.innerHTML='PC0 is driven <b>high</b>, so pnp transistor Q5 is <b>off</b> and no LED can light. Clear PORTC_OUT bit 0.'}
+  else {const n=[5,4,3,2,1,0].filter(b=>!((a>>b)&1)).length;m.className='msg';m.innerHTML=`Q5 is <b>on</b>. ${n} LED${n==1?'':'s'} lit: every PORTA bit 5…0 that is <b>0</b>. (PORTA_DIR is assumed 0b11111111 so all PORTA pins are outputs.)`}}
+const pDraw=bitsUI($('#pBits'),PR,pUpd);pUpd();
+$('#pReset').onclick=()=>{PR[0].val=0;PR[1].val=0;PR[2].val=0;pDraw();pUpd()};
+$('#pDemo').onclick=()=>{PR[0].val=0b11110110;PR[1].val=0b00000001;PR[2].val=0b11111110;pDraw();pUpd()};
+
+/* first program */
+const FIRST=`#define F_CPU 3200000UL      // clock speed, needed by delay.h
+#include <avr/io.h>          // names of the ports and registers
+#include <util/delay.h>      // the _delay_ms function
+
+int main (void)
+{
+    PORTA_DIR = 0b11111111;  // PORTA: all pins are outputs
+    PORTC_DIR = 0b00000001;  // PC0 is an output (drives Q5)
+    PORTC_OUT = 0b11111110;  // PC0 low -> pnp Q5 ON
+    while (1)                // repeat forever
+    {
+        PORTA_OUT = 0b00000000;  // all six LEDs ON (active-low)
+        _delay_ms (200);         // wait 1 dit
+        PORTA_OUT = 0b11111111;  // all LEDs OFF
+        _delay_ms (200);         // wait 1 dit
+    }
+    return (0);              // never reached, avoids a warning
+}`;
+const EXPL={0:'<b>#define</b>: a preprocessor find-and-replace. delay.h needs F_CPU to know the clock (3.2 MHz) so that 200 really means 200 ms.',1:'<b>#include</b>: pastes a header file into a temporary copy before compiling. avr/io.h gives names like PORTA_DIR.',2:'util/delay.h contains <b>_delay_ms()</b>.',4:'<b>int main (void)</b>: every C program starts here. No arguments (void), returns an int.',6:'DIR = 1 makes a pin an <b>output</b>. All of PORTA drives LEDs.',7:'Only PC0 needs to be an output for now (Q6 on PC5 comes next week).',8:'pnp transistors turn ON with a <b>0</b>. Bit 0 = 0 switches the LED power on.',9:'<b>while (1)</b>: an infinite loop. Normally bad, but a microcontroller should run forever.',11:'Writing 0 to the LED pins lets current flow: LEDs on.',12:'<b>Function call</b>: pause 200 ms. The number in brackets is the argument.',13:'All 1s: LEDs off.',16:'<b>return</b> is never reached here; it just keeps the compiler happy.'};
+$('#cFirst').innerHTML=codeHTML(FIRST).split('\n').map((l,i)=>`<span data-l="${i}" style="cursor:pointer;display:block">${l||' '}</span>`).join('');
+$('#cFirst').querySelectorAll('[data-l]').forEach(s=>s.onclick=()=>{$('#cExplain').innerHTML=EXPL[s.dataset.l]||'This line is punctuation or a blank line: it groups code, the braces { } mark where a block starts and ends.'});
+
+/* debugger */
+const DST=[
+ {t:'17–20 Set breakpoint 1',hl:[6],out:0xFF,msg:'Click the line number next to <code>PORTA_DIR = 0b11111111;</code>. It turns red with a stop sign: that’s a breakpoint.'},
+ {t:'21–22 Breakpoint 2',hl:[6,11],out:0xFF,msg:'Also set a breakpoint on <code>PORTA_OUT = 0b00000000;</code> inside the loop.'},
+ {t:'23–24 Debug',hl:[6],out:0xFF,arrow:6,msg:'Click <b>Debug Main Project</b>. The chip is programmed but stops at the first breakpoint. The <b>green arrow</b> shows the next line to run.'},
+ {t:'25 Continue',hl:[11],out:0xFF,arrow:11,msg:'Click <b>Continue</b>. It runs to the next breakpoint and waits <i>before</i> that line runs. The LEDs are still dark.'},
+ {t:'26–29 IO View',hl:[11],out:0xFF,arrow:11,msg:'<b>Window › Debugging › IO View</b> → PORTA → OUT = 0xFF (255): all bits filled (high), so all LEDs are dark.'},
+ {t:'30–33 Flip bits',hl:[11],out:0xFE,arrow:11,msg:'Click bit 0: it empties (0), shown in red, and the rightmost LED lights. Try bits 1–5 to test every LED. Click again to turn each off.'},
+ {t:'34 Finish',hl:[],out:0xFF,msg:'Click <b>Finish Debugger Session</b>.'}];
+const DR=[{name:'OUT',val:0xFF}];let dI=0;
+function dShow(){const s=DST[dI];DR[0].val=s.out;dDraw();dLeds();
+  $('#dStep').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===dI));
+  $('#dCode').innerHTML=codeHTML(FIRST.split('\n').slice(4,16).join('\n'),s.hl.map(i=>i-4)).split('\n').map((l,i)=>(s.hl.includes(i+4)?'<span style="color:#ff5d5d">●</span>':' ')+(s.arrow===i+4?'<span style="color:#3ddc6f">➜</span>':' ')+l).join('\n');
+  $('#dMsg').innerHTML=s.msg}
+const dLeds=()=>leds($('#dLed'),[5,4,3,2,1,0].map((b,i)=>({name:'PA'+b,on:!((DR[0].val>>b)&1)})));
+const dDraw=bitsUI($('#dBits'),DR,dLeds);
+$('#dStep').innerHTML=DST.map((s,i)=>`<button data-i="${i}">${s.t}</button>`).join('');
+$('#dStep').querySelectorAll('button').forEach(b=>b.onclick=()=>{dI=+b.dataset.i;dShow()});dShow();
+
+/* SOS stages */
+const dotC=(on='200')=>`    PORTA_OUT = 0b00000000;  // on\n    _delay_ms (${on});\n    PORTA_OUT = 0b11111111;  // off\n    _delay_ms (200);\n`;
+const STG=[
+ {n:'1 · S',txt:'S',code:'while (1)\n{\n'+dotC()+'\n'+dotC()+'\n'+dotC()+'    _delay_ms (400);         // letter gap: +2 dits\n}',msg:'Three dots + 400 ms. Steps 35–38: SSSS… it hisses.'},
+ {n:'2 · SO',txt:'SO',code:'while (1)\n{\n    // S\n'+dotC()+dotC()+dotC()+'    _delay_ms (400);\n    // O: on time 600 ms = 3 dits\n'+dotC('600')+dotC('600')+dotC('600')+'    _delay_ms (400);\n}',msg:'Steps 39–43: copy the S, change on-times to 600 ms to make dashes.'},
+ {n:'3 · SOS',txt:'SOS',code:'while (1)\n{\n    // S\n'+dotC()+dotC()+dotC()+'    _delay_ms (400);\n    // O\n'+dotC('600')+dotC('600')+dotC('600')+'    _delay_ms (400);\n    // S\n'+dotC()+dotC()+dotC()+'    _delay_ms (400);\n    _delay_ms (800);         // word gap: 7 dits total\n}',msg:'Step 44: the full SOS. Print this to PDF (step 45): it’s your “first SOS code”.'}];
+let sI=2;const S={dits:[]};
+function sShow(){const s=STG[sI];$('#sTabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===sI));
+  $('#sCode').innerHTML=codeHTML(s.code);
+  S.dits=s.txt=='SOS'?morseDits('SOS'):(s.txt=='S'?morseDits('S').slice(0,-6).concat([0,0]):morseDits('S O').slice(0,0).concat(morseDits('S').slice(0,-6),[0,0],morseDits('O').slice(0,-6),[0,0]));
+  if(s.txt=='SOS'){S.dits=morseDits('SOS')}
+  $('#sTl').innerHTML=S.dits.map(b=>`<span class="${b?'on':''}"></span>`).join('');
+  const n=S.dits.length;$('#sOut').innerHTML=`<dt>one loop</dt><dd class="hot">${n} dits = ${(n*0.2).toFixed(1)} s</dd><dt>_delay_ms calls</dt><dd>${(s.code.match(/_delay_ms/g)||[]).length}</dd>`;$('#sMsg').innerHTML=s.msg}
+$('#sTabs').innerHTML=STG.map((s,i)=>`<button data-i="${i}">${s.n}</button>`).join('');
+$('#sTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{sI=+b.dataset.i;sShow()});sShow();
+let sRun=true,sLast=-1;$('#sRun').onclick=()=>{sRun=!sRun;$('#sRun').classList.toggle('on',sRun);$('#sRun').textContent=sRun?'Run':'Paused'};
+anim($('#sLed'),t=>{const i=(!sRun||reduce)?0:Math.floor(t/0.2)%S.dits.length;if(i===sLast)return;sLast=i;leds($('#sLed'),six(sRun&&!!S.dits[i]));const sp=$('#sTl').children;for(let k=0;k<sp.length;k++)sp[k].classList.toggle('now',k===i)});
+
+/* refactor */
+const RF=[
+ {n:'A · #define dit',code:`#define F_CPU 3200000UL
+#define dit 200              // ONE place to change the speed (no ;)
+
+    // a dot
+    PORTA_OUT = 0b00000000;
+    _delay_ms (dit);
+    PORTA_OUT = 0b11111111;
+    _delay_ms (dit);
+    ...
+    // a dash
+    PORTA_OUT = 0b00000000;
+    _delay_ms (3*dit);           // was 600
+    ...
+    _delay_ms (2*dit);           // letter gap, was 400
+    _delay_ms (4*dit);           // word gap, was 800`,msg:'Steps 46–51: change <code>dit</code> to 100 and everything runs twice as fast. Then put it back to 200.'},
+ {n:'B · dot() & dash()',code:`void dot (void)               // no inputs, no result
+{
+    PORTA_OUT = 0b00000000;
+    _delay_ms (dit);
+    PORTA_OUT = 0b11111111;
+    _delay_ms (dit);
+}
+
+void dash (void)
+{
+    PORTA_OUT = 0b00000000;
+    _delay_ms (3*dit);
+    PORTA_OUT = 0b11111111;
+    _delay_ms (dit);
+}
+    ...
+    dot ();  dot ();  dot ();   _delay_ms (2*dit);
+    dash (); dash (); dash ();  _delay_ms (2*dit);
+    dot ();  dot ();  dot ();   _delay_ms (6*dit);`,msg:'Steps 52–55: six dot calls and three dash calls replace ~36 lines.'},
+ {n:'C · S() & O()',code:`void S (void)
+{
+    dot (); dot (); dot ();
+    _delay_ms (2*dit);       // end of letter
+}
+
+void O (void)
+{
+    dash (); dash (); dash ();
+    _delay_ms (2*dit);
+}`,msg:'Steps 56–59: functions can call functions, as long as dot and dash come first in the file.'},
+ {n:'D · setup() + main',code:`void setup (void)
+{
+    PORTA_DIR = 0b11111111;
+    PORTC_DIR = 0b00000001;
+    PORTC_OUT = 0b11111110;   // Q5 on
+}
+
+int main (void)
+{
+    setup ();
+    while (1)
+    {
+        S (); O (); S ();
+        _delay_ms (4*dit);    // word gap
+    }
+    return (0);
+}`,msg:'Steps 60–63: main now reads like an outline. Print this final version to PDF.'}];
+let rI=0;function rShow(){const r=RF[rI];$('#rTabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===rI));$('#rCode').innerHTML=codeHTML(r.code);
+  const lines=[48,52,40,46][rI];$('#rOut').innerHTML=`<dt>behaviour</dt><dd class="hot">identical SOS, 34 dits per loop</dd><dt>change speed</dt><dd>${rI?'edit 1 line':'edit 1 line (was 22)'}</dd>`;$('#rMsg').innerHTML=r.msg}
+$('#rTabs').innerHTML=RF.map((r,i)=>`<button data-i="${i}">${r.n}</button>`).join('');
+$('#rTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{rI=+b.dataset.i;rShow()});rShow();
+
+/* parts */
+const PARTS=[
+ {id:'R8',svg:resSVG([2,4,1,10]),name:'R8 · 240 Ω',rec:'Tan resistor, bands <b>red, yellow, brown, gold</b> = 24 × 10 = 240 Ω, ±5%.',loc:'R8 outline on the top side.',ori:'Either way round.',pur:'Current-limiting resistor for the single LED controlled by Q6.'},
+ {id:'Q6',svg:'<svg viewBox="0 0 160 40"><rect x="55" y="4" width="50" height="26" rx="3" fill="#2b2f36"/><rect x="55" y="4" width="50" height="8" fill="#b9c0c8"/><line x1="66" y1="30" x2="66" y2="40" stroke="#9aa3ad" stroke-width="3"/><line x1="80" y1="30" x2="80" y2="40" stroke="#9aa3ad" stroke-width="3"/><line x1="94" y1="30" x2="94" y2="40" stroke="#9aa3ad" stroke-width="3"/></svg>',name:'Q6 · p-channel MOSFET',warn:true,rec:'Black TO-251 package, 3 legs, a metal tab on one side and plastic on the other.',loc:'Q6 outline: one side has a heavy white line.',ori:'<b>Metal side above the bold white line.</b> Backwards = the USB port won’t switch.',pur:'Switches power to the USB port (controlled by PC5, ON when PC5 is low) in Labs 11–12.'}];
+function partShow(i){const p=PARTS[i];$('#parts').querySelectorAll('.part').forEach((e,k)=>e.classList.toggle('on',k===i));
+  $('#partDetail').innerHTML=`<h3>${p.name} ${p.warn?'<span class="pill warn">orientation matters</span>':'<span class="pill">no polarity</span>'}</h3><p><b>Recognise:</b> ${p.rec}</p><p><b>Location:</b> ${p.loc}</p><p><b>Orientation:</b> ${p.ori}</p><p><b>Purpose:</b> ${p.pur}</p>`}
+$('#parts').innerHTML=PARTS.map((p,i)=>`<button class="part" data-i="${i}">${p.svg}<b>${p.id}</b>${p.name.split('·')[1]}</button>`).join('');
+$('#parts').querySelectorAll('.part').forEach(b=>b.onclick=()=>partShow(+b.dataset.i));partShow(0);
+
+requestAnimationFrame(loop);
+})();
+</script>
+
+</html>
