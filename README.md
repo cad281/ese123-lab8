@@ -2,7 +2,7 @@
 
 **Interactive page:** https://cad281.github.io/ese123-lab8/
 
-All labs: [⌂ Home](https://cad281.github.io/ese123-fall2026/) · [Lab 1: DC Power & Ohm's Law](https://cad281.github.io/ese123-lab1/) · [Lab 2: Digital Multimeter](https://cad281.github.io/ese123-lab2/) · [Lab 3: SPICE & Soldering](https://cad281.github.io/ese123-lab3/) · [Lab 4: Function Generator & Scope](https://cad281.github.io/ese123-lab4/) · [Lab 5: Capacitors & Scope](https://cad281.github.io/ese123-lab5/) · [Lab 6: Operational Amplifiers](https://cad281.github.io/ese123-lab6/) · [Lab 7: Assembly Language & Buzzer](https://cad281.github.io/ese123-lab7/) · [Lab 8: SOS in C](https://cad281.github.io/ese123-lab8/) · [Lab 9: Stopwatch & Timer](https://cad281.github.io/ese123-lab9/) · [Lab 10: Crystal & Clock](https://cad281.github.io/ese123-lab10/) · [Lab 11: ADC & USB Charger](https://cad281.github.io/ese123-lab11/) · [Lab 12: USB-C & Final Assembly](https://cad281.github.io/ese123-lab12/)
+All labs: [⌂ Home](https://cad281.github.io/ese123-fall2026/) · [Lecture notes](https://cad281.github.io/ese123-fall2026/lecture/) · [Lab 1: DC Power & Ohm's Law](https://cad281.github.io/ese123-lab1/) · [Lab 2: Digital Multimeter](https://cad281.github.io/ese123-lab2/) · [Lab 3: SPICE & Soldering](https://cad281.github.io/ese123-lab3/) · [Lab 4: Function Generator & Scope](https://cad281.github.io/ese123-lab4/) · [Lab 5: Capacitors & Scope](https://cad281.github.io/ese123-lab5/) · [Lab 6: Operational Amplifiers](https://cad281.github.io/ese123-lab6/) · [Lab 7: Assembly Language & Buzzer](https://cad281.github.io/ese123-lab7/) · [Lab 8: SOS in C](https://cad281.github.io/ese123-lab8/) · [Lab 9: Stopwatch & Timer](https://cad281.github.io/ese123-lab9/) · [Lab 10: Crystal & Clock](https://cad281.github.io/ese123-lab10/) · [Lab 11: ADC & USB Charger](https://cad281.github.io/ese123-lab11/) · [Lab 12: USB-C & Final Assembly](https://cad281.github.io/ese123-lab12/)
 
 A TA-written guide for ESE 123 students who are new to programming hardware: **what** you do in Pre-lab 8 and Lab 8, **why** it works, and **how** to do it step by step. The interactive page flashes Morse code with real timing, lets you flip port bits and watch the LEDs, walks through the debugger session, and shows the SOS code at every stage.
 
@@ -227,3 +227,135 @@ LED on ⇔ its PAn pin = 0  AND  Q5 on (PC0 = 0)
 - **Assembly vs C (4 pts):** compare readability, development time, timing control and portability, with one example from Lab 7 and one from Lab 8.
 - **First SOS code (3 pts):** the longhand version from step 45.
 - **Final SOS code (3 pts):** the `#define` + functions version from step 63, with comments.
+
+<!--XQ-START-->
+## Lecture notes & exam practice
+
+Read first (from the [ESE 123 lecture notes](https://cad281.github.io/ese123-fall2026/lecture/)):
+
+- [14. Analog vs digital & number systems](https://cad281.github.io/ese123-fall2026/lecture/#numbers): Analog signals are voltages proportional to something real. Digital signals use a few discrete levels, usually two (binary). Computers count…
+- [16. Ports & C, Morse, LED drivers, ESD & electrical safety](https://cad281.github.io/ese123-fall2026/lecture/#ports): Each port (A…F) has registers: DIR (1 = output), OUT (what an output drives) and IN (what the pin reads). C lets you write PORTA_OUT = 0b111…
+
+### Exam-style questions for Lab 8
+
+**Q1** (Final review Q7). This code is running on your project. Which LED (D1–D7) is illuminated?
+```
+PORTA_DIR = 0b11111111;
+PORTA_OUT = 0b11011111;
+PORTC_DIR = 0b00100001;
+PORTC_OUT = 0b11111110;
+while (1) {}
+```
+
+
+<details><summary>Answer</summary>
+
+**D2**. Only one PORTA pin is driven low: PA5 (bit 5 is the 0). LEDs light when their pin is low, the same rule as the Morse questions. On the lab board, PA5 drives D2; confirm with your schematic.
+
+</details>
+
+**Q2** (Practice set Q1 · Microcontroller). This code runs on your project. Which LED is lit? 
+```
+PORTA_DIR = 0b11111111;
+PORTA_OUT = 0b11110111;
+PORTC_DIR = 0b00100001;
+PORTC_OUT = 0b11111110;
+while (1) {}
+
+```
+ Options: D1–D7
+
+<details><summary>Answer</summary>
+
+**D4**. PA3 is the only PORTA bit driven low (LEDs are active-low) and PC0 = 0 turns on the LED-enable transistor, so the LED on PA3 (D4) lights.
+
+</details>
+
+**Q3** (Final review Q5). This code displays text in Morse code, as in your lab. What is the text? (setup: PORTA all outputs, PORTC_DIR = 0b00100001, PORTC_OUT = 0b11111110)
+```
+// LED on = PORTA_OUT 0x00, off = 0xFF
+on 200, off 600
+on 200, off 200, on 600, off 600
+on 200, off 200, on 200, off 200, on 200, off 600
+on 600, off 200, on 200, off 200, on 600, off 200, on 600, off 1400
+```
+
+
+<details><summary>Answer</summary>
+
+**EASY**. LED is on when PORTA_OUT = 0. On 200 = dot, on 600 = dash; off 600 ends a letter, off 1400 ends the word. · | ·− | ··· | −·−− = E A S Y.
+
+</details>
+
+**Q4** (Practice Q16). Same idea with #define dit 200 and PORTC_OUT bit 0 (0 = LED on). What is the text?
+```
+on 3*dit, off 3*dit
+on dit,   off 3*dit
+on dit, off dit, on dit, off dit, on dit, off 3*dit
+on 3*dit, off 7*dit
+```
+
+
+<details><summary>Answer</summary>
+
+**TEST**. − | · | ··· | − = T E S T. Dash = 3 dits on, letter gap = 3 dits off, word gap = 7 dits off.
+
+</details>
+
+**Q5** (Practice set Q30 · Morse). This code blinks Morse (dit = 200 ms). What is the text? 
+```
+// on 3·dit, off 3·dit        → dash, letter gap
+// on 1·dit, off 3·dit        → dot, letter gap
+// on 1, off 1, on 1, off 1, on 1, off 3 → dot dot dot
+// on 3·dit, off 7·dit        → dash, word gap
+
+```
+
+
+<details><summary>Answer</summary>
+
+**TEST**. – = T, · = E, ··· = S, – = T.
+
+</details>
+
+**Q6** (Practice set Q17 · Ports & LEDs). Same code as Q16. Which LED can be illuminated? (D1–D9)
+
+<details><summary>Answer</summary>
+
+**D9**. PORTE_OUT bit 3 drives D9 on the project board.
+
+</details>
+
+**Q7** (Extra practice · TA-written, exam style). PORTA_OUT = 0b11011111 with all LEDs enabled. Which PORTA pin’s LED is on?
+
+<details><summary>Answer</summary>
+
+**PA5**. Only bit 5 is 0, and the LEDs are active-low.
+
+</details>
+
+**Q8** (Extra practice · TA-written, exam style). Morse ‘SOS’ with a 200 ms dot: how long is one dash?
+
+<details><summary>Answer</summary>
+
+**600 ms**. A dash is 3 dot-units: 600 ms.
+
+</details>
+
+**Q9** (Extra practice · TA-written, exam style). What does `_delay_ms(500);` do?
+
+<details><summary>Answer</summary>
+
+**Waits 0.5 s**. It is a busy-wait delay of 500 milliseconds.
+
+</details>
+
+**Q10** (Extra practice · TA-written, exam style). Which C line turns on Q5 (PC0, active-low) without changing other PORTC bits set to 1?
+
+<details><summary>Answer</summary>
+
+**PORTC_OUT = 0b11111110;**. Bit 0 = 0 turns the pnp transistor on; the other bits stay 1.
+
+</details>
+
+<!--XQ-END-->

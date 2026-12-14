@@ -167,7 +167,7 @@ pre.code .c{color:#7f93a8}pre.code .k{color:#ffb86b}pre.code .n{color:#8be9fd}pr
   <div class="eyebrow">ESE 123 · Pre-lab 8 + Laboratory 8 · TA walkthrough for beginners</div>
   <h1>SOS: your first C program</h1>
   <p class="lede">In Lab 7 you blinked a buzzer in assembly. Now you write the same kind of program in <b>C</b>, which is much easier to read. You will flash <b>Morse code</b> on the six LEDs of your project, use the <b>debugger</b> to switch single LEDs on and off by hand, and then clean the code up with <code>#define</code> and <b>functions</b>. At the end you solder Q6 and R8 for next week.</p>
-  <nav class="labnav" aria-label="All labs"><a href="https://cad281.github.io/ese123-fall2026/">⌂ Home</a><span>ESE 123 labs:</span><a href="https://cad281.github.io/ese123-lab1/">Lab 1</a> <a href="https://cad281.github.io/ese123-lab2/">Lab 2</a> <a href="https://cad281.github.io/ese123-lab3/">Lab 3</a> <a href="https://cad281.github.io/ese123-lab4/">Lab 4</a> <a href="https://cad281.github.io/ese123-lab5/">Lab 5</a> <a href="https://cad281.github.io/ese123-lab6/">Lab 6</a> <a href="https://cad281.github.io/ese123-lab7/">Lab 7</a> <a href="https://cad281.github.io/ese123-lab8/" aria-current="page">Lab 8</a> <a href="https://cad281.github.io/ese123-lab9/">Lab 9</a> <a href="https://cad281.github.io/ese123-lab10/">Lab 10</a> <a href="https://cad281.github.io/ese123-lab11/">Lab 11</a> <a href="https://cad281.github.io/ese123-lab12/">Lab 12</a></nav>
+  <nav class="labnav" aria-label="All labs"><a href="https://cad281.github.io/ese123-fall2026/">⌂ Home</a><a class="lec" href="https://cad281.github.io/ese123-fall2026/lecture/">Lecture notes</a><span>ESE 123 labs:</span><a href="https://cad281.github.io/ese123-lab1/">Lab 1</a> <a href="https://cad281.github.io/ese123-lab2/">Lab 2</a> <a href="https://cad281.github.io/ese123-lab3/">Lab 3</a> <a href="https://cad281.github.io/ese123-lab4/">Lab 4</a> <a href="https://cad281.github.io/ese123-lab5/">Lab 5</a> <a href="https://cad281.github.io/ese123-lab6/">Lab 6</a> <a href="https://cad281.github.io/ese123-lab7/">Lab 7</a> <a href="https://cad281.github.io/ese123-lab8/" aria-current="page">Lab 8</a> <a href="https://cad281.github.io/ese123-lab9/">Lab 9</a> <a href="https://cad281.github.io/ese123-lab10/">Lab 10</a> <a href="https://cad281.github.io/ese123-lab11/">Lab 11</a> <a href="https://cad281.github.io/ese123-lab12/">Lab 12</a></nav>
   <nav class="toc" aria-label="Sections">
     <a href="#morse">1 · Pre-lab: Morse timing</a>
     <a href="#ports">2 · Ports, bits &amp; LEDs</a>
@@ -176,6 +176,7 @@ pre.code .c{color:#7f93a8}pre.code .k{color:#ffb86b}pre.code .n{color:#8be9fd}pr
     <a href="#sos">5 · Build the SOS</a>
     <a href="#clean">6 · #define &amp; functions</a>
     <a href="#solder">7 · Solder Q6 &amp; R8</a>
+    <a href="#lecture-exam">★ Lecture &amp; exam practice</a>
     <a href="#formulas">8 · Formula sheet</a>
     <a href="#practice">9 · Practice</a>
     <a href="#report">10 · Report guide</a>
@@ -337,6 +338,138 @@ pre.code .c{color:#7f93a8}pre.code .k{color:#ffb86b}pre.code .n{color:#8be9fd}pr
   </ol>
 </section>
 
+<!--XQ-START-->
+<section class="lab" id="lecture-exam">
+  <div class="steps-tag">From the lectures &amp; the exams</div>
+  <h2>Lecture notes &amp; exam practice</h2>
+  <p>New to this? Read the lectures below first: each one explains the ideas behind this lab step by step, with the slides from class and a short quiz. Then try the exam-style questions.</p>
+  <div class="leclinks"><a href="https://cad281.github.io/ese123-fall2026/lecture/#numbers"><img loading="lazy" src="https://cad281.github.io/ese123-fall2026/lecture/img/image167.jpg" alt=""><b>14. Analog vs digital &amp; number systems</b><span>Analog signals are voltages proportional to something real. Digital signals use a few discrete levels, usually two (binary). Computers count in binary…</span><span class="pill">4-question lecture quiz</span></a><a href="https://cad281.github.io/ese123-fall2026/lecture/#ports"><img loading="lazy" src="https://cad281.github.io/ese123-fall2026/lecture/img/image75.jpg" alt=""><b>16. Ports &amp; C, Morse, LED drivers, ESD &amp; electrical safety</b><span>Each port (A…F) has registers: DIR (1 = output), OUT (what an output drives) and IN (what the pin reads). C lets you write PORTA_OUT = 0b11110111; ins…</span><span class="pill">4-question lecture quiz</span></a></div>
+  <p class="small">All lectures: <a href="https://cad281.github.io/ese123-fall2026/lecture/">ESE 123 lecture notes</a></p>
+  <h3>Exam &amp; quiz practice · 10 questions for Lab 8</h3>
+  <p class="small">From the final review, the 2023 practice final, the 35-question practice set and the midterm review. For a number, type it (in the unit shown) and press <b>Check</b> (within 1.5% counts). Otherwise press <b>Show answer</b> and mark yourself. Your progress is saved in this browser.</p>
+  <div class="xq" id="xqLab"></div>
+<style>/* xq: self-check quiz used by the lecture page and the lab "Lecture & exam practice" sections */
+.xq-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-family:var(--f-mono);font-size:.85rem}
+.xq-bar .xq-meter{flex:1;min-width:140px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.xq-bar .xq-meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+ol.xq-list{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:xq}
+ol.xq-list>li{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:10px;counter-increment:xq}
+ol.xq-list>li.ok{border-left-color:var(--ok)}
+ol.xq-list>li.no{border-left-color:var(--warn)}
+.xq-src{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);letter-spacing:.04em}
+.xq-src::before{content:"Q" counter(xq) " · ";color:var(--accent);font-weight:600}
+.xq-q{max-width:72ch}
+.xq-q pre,.xq-e pre{font-family:var(--f-mono);font-size:.82rem;background:var(--scr);color:#dfe7ef;padding:10px 12px;border-radius:8px;overflow-x:auto;margin:6px 0}
+.xq-q code,.xq-e code{font-family:var(--f-mono);font-size:.88em}
+.xq-q img{max-width:min(100%,420px);border-radius:8px;border:1px solid var(--line);display:block;margin-top:8px;background:#fff}
+.xq-q ul{margin:6px 0 0;padding-left:1.2em}
+.xq-opts{display:grid;gap:6px}
+.xq-opts label{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--bg)}
+.xq-opts label:hover{border-color:var(--accent)}
+.xq-opts label.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--panel))}
+.xq-opts label.wrong{border-color:var(--warn);background:var(--warn-soft)}
+.xq-opts input{margin-top:5px;accent-color:var(--accent)}
+.xq-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.xq-row input[type=text]{font:inherit;font-family:var(--f-mono);font-size:.9rem;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:150px}
+.xq-fb{font-family:var(--f-mono);font-size:.85rem}
+.xq-fb.ok{color:var(--ok)}.xq-fb.no{color:var(--warn)}
+.xq-ans{display:none;gap:6px;padding:10px 12px;border-radius:8px;background:var(--accent-soft)}
+.xq-ans.show{display:grid}
+.xq-ans b.xq-a{font-family:var(--f-mono)}
+.xq-e{font-size:.93rem;white-space:pre-line}
+.xq-self{display:flex;gap:6px;flex-wrap:wrap}
+/* lecture figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.figs figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid}
+.figs figure img{width:100%;height:auto;display:block;cursor:zoom-in;background:#222}
+.figs figcaption{font-size:.86rem;padding:8px 10px;color:var(--muted)}
+.figs.more figure img{aspect-ratio:4/3;object-fit:cover}
+dialog.zoom{border:none;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog.zoom::backdrop{background:rgba(0,0,0,.82)}
+dialog.zoom img{max-width:96vw;max-height:90vh;display:block;border-radius:8px}
+dialog.zoom p{color:#eee;font-size:.9rem;margin:6px 0 0;max-width:none}
+ol.steps{margin:0;padding-left:1.4em;display:grid;gap:8px;max-width:72ch}
+ol.steps li::marker{font-family:var(--f-mono);color:var(--accent);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:8px}
+.ex h3::before{content:"Worked example · ";color:var(--accent);font-family:var(--f-mono);font-size:.8rem;font-weight:400}
+.ex ol{margin:0;padding-left:1.3em;display:grid;gap:4px;font-family:var(--f-mono);font-size:.9rem}
+.ex .res{font-family:var(--f-mono);font-weight:600;color:var(--accent)}
+.labchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.labchips a{font-family:var(--f-mono);font-size:.78rem;text-decoration:none;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);border:1px solid transparent}
+.labchips a:hover{border-color:var(--accent)}
+details.raw{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:10px 14px}
+details.raw summary{cursor:pointer;font-family:var(--f-mono);font-size:.85rem;color:var(--muted)}
+details.raw .rawtxt{margin-top:10px;font-size:.9rem;display:grid;gap:2px}
+details.raw .rawtxt h4{font-family:var(--f-display);font-size:1.05rem;margin:10px 0 2px}
+details.raw .rawtxt p{max-width:none}
+.tocgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.tocgrid a{display:grid;gap:2px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.tocgrid a:hover{border-color:var(--accent)}
+.tocgrid a small{font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
+.leclinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.leclinks a{display:grid;gap:4px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.leclinks a:hover{border-color:var(--accent)}
+.leclinks a b{font-family:var(--f-display);font-size:1.08rem}
+.leclinks a span{font-size:.88rem;color:var(--muted)}
+.leclinks img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#2a2f36}
+nav.labnav a.lec{font-weight:600}
+</style>
+<script>
+(()=>{/* xq quiz: xqRender(hostEl, items, storageKey). item = {src, q, img?, opts?, multi?, c?, a, e} (HTML allowed) */
+(function(){
+  const store=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}};
+  const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const num=s=>{const m=String(s).replace(/<[^>]+>/g,'').replace(/,/g,'').match(/^\s*[−-]?\d*\.?\d+(e[−-]?\d+)?(?![0-9A-Za-z.×(])/i);return m?parseFloat(m[0].replace('−','-')):null};
+  const unit=s=>{const t=String(s).replace(/<[^>]+>/g,'').replace(/,/g,'').replace(/^\s*[−-]?\d*\.?\d+(e[−-]?\d+)?\s*/i,'');const u=t.split(/[\s(·,;]/)[0];return u&&u.length<6?u:''};
+  function render(host,items,key){
+    if(!host||!items||!items.length)return;
+    const st=store(key);
+    host.innerHTML=`<div class="xq-bar"><span class="xq-score"></span><span class="xq-meter"><i></i></span><button type="button" class="xq-reset">Start over</button></div><ol class="xq-list"></ol>`;
+    const ol=host.querySelector('ol'),sc=host.querySelector('.xq-score'),bar=host.querySelector('.xq-meter i');
+    const upd=()=>{const ok=Object.values(st).filter(v=>v===1).length;sc.textContent=`${ok} of ${items.length} correct`;bar.style.width=(100*ok/items.length)+'%';save(key,st)};
+    items.forEach((it,i)=>{
+      const id=it.id||String(i);const li=document.createElement('li');
+      const isNum=!it.opts&&num(it.a)!==null&&!it.noinput;
+      li.innerHTML=`<div class="xq-src">${it.src||''}</div><div class="xq-q">${it.q}${it.img?`<img loading="lazy" src="${it.img}" alt="Figure for this question">`:''}</div>`+
+        (it.opts?`<div class="xq-opts">${it.opts.map((o,k)=>`<label><input type="${it.multi?'checkbox':'radio'}" name="xq-${key}-${i}" value="${k}"><span>${o}</span></label>`).join('')}</div>`:'')+
+        `<div class="xq-row">${isNum?`<input type="text" inputmode="decimal" aria-label="Your answer" placeholder="${unit(it.a)?'answer in '+unit(it.a):'your answer'}">`:''}${(it.opts||isNum)?`<button type="button" class="xq-check">Check</button>`:''}<button type="button" class="xq-show">Show answer</button><span class="xq-fb" aria-live="polite"></span></div>`+
+        `<div class="xq-ans"><b class="xq-a">${it.a}</b><div class="xq-e">${it.e||''}</div>${(!it.opts&&!isNum)?`<div class="xq-self"><span class="small">Did you get it?</span><button type="button" data-v="1">Yes, I got it</button><button type="button" data-v="0">Not yet</button></div>`:''}</div>`;
+      ol.appendChild(li);
+      const ans=li.querySelector('.xq-ans'),fb=li.querySelector('.xq-fb');
+      const mark=v=>{st[id]=v;li.classList.toggle('ok',v===1);li.classList.toggle('no',v===0);upd()};
+      if(st[id]===1)li.classList.add('ok');else if(st[id]===0)li.classList.add('no');
+      li.querySelector('.xq-show').onclick=()=>ans.classList.toggle('show');
+      li.querySelectorAll('.xq-self button').forEach(b=>b.onclick=()=>mark(+b.dataset.v));
+      const chk=li.querySelector('.xq-check');
+      if(chk)chk.onclick=()=>{
+        if(it.opts){
+          const sel=[...li.querySelectorAll('input:checked')].map(x=>+x.value).sort().join(',');
+          if(!sel){fb.textContent='Pick an answer first.';fb.className='xq-fb';return}
+          const good=sel===[...it.c].sort().join(',');
+          li.querySelectorAll('.xq-opts label').forEach((l,k)=>{l.classList.toggle('right',it.c.includes(k));l.classList.toggle('wrong',!it.c.includes(k)&&l.querySelector('input').checked)});
+          fb.textContent=good?'✓ Correct':'✗ Not quite: see the green answer'+(it.multi?'s':'');fb.className='xq-fb '+(good?'ok':'no');ans.classList.add('show');mark(good?1:0);
+        }else{
+          const v=num(li.querySelector('input').value),t=num(it.a);
+          if(v===null){fb.textContent='Type a number first.';fb.className='xq-fb';return}
+          const good=Math.abs(v-t)<=Math.max(Math.abs(t)*0.015,1e-9);
+          fb.textContent=good?'✓ Correct':'✗ Not quite';fb.className='xq-fb '+(good?'ok':'no');ans.classList.add('show');mark(good?1:0);
+        }
+      };
+    });
+    host.querySelector('.xq-reset').onclick=()=>{for(const k in st)delete st[k];ol.querySelectorAll('li').forEach(l=>{l.classList.remove('ok','no');l.querySelector('.xq-ans').classList.remove('show');l.querySelector('.xq-fb').textContent='';l.querySelectorAll('input').forEach(x=>{x.checked=false;if(x.type==='text')x.value=''});l.querySelectorAll('label').forEach(x=>x.classList.remove('right','wrong'))});upd()};
+    upd();
+  }
+  window.xqRender=render;
+  /* click-to-zoom for lecture figures */
+  document.addEventListener('click',e=>{const img=e.target.closest('.figs img');if(!img)return;let d=document.querySelector('dialog.zoom');
+    if(!d){d=document.createElement('dialog');d.className='zoom';d.innerHTML='<img alt=""><p></p>';d.onclick=()=>d.close();document.body.appendChild(d)}
+    d.querySelector('img').src=img.src;d.querySelector('img').alt=img.alt;d.querySelector('p').textContent=img.alt;d.showModal()});
+})();
+
+xqRender(document.getElementById('xqLab'),[{"id": "F7", "src": "Final review Q7", "q": "This code is running on your project. Which LED (D1–D7) is illuminated?<pre>PORTA_DIR = 0b11111111;\nPORTA_OUT = 0b11011111;\nPORTC_DIR = 0b00100001;\nPORTC_OUT = 0b11111110;\nwhile (1) {}<\/pre>", "img": null, "a": "D2", "e": "Only one PORTA pin is driven low: PA5 (bit 5 is the 0). LEDs light when their pin is low, the same rule as the Morse questions. On the lab board, PA5 drives D2; confirm with your schematic."}, {"id": "PQ1", "src": "Practice set Q1 · Microcontroller", "q": "This code runs on your project. Which LED is lit?<br><pre>PORTA_DIR = 0b11111111;\nPORTA_OUT = 0b11110111;\nPORTC_DIR = 0b00100001;\nPORTC_OUT = 0b11111110;\nwhile (1) {}\n<\/pre><br>Options: D1–D7", "img": null, "a": "D4", "e": "PA3 is the only PORTA bit driven low (LEDs are active-low) and PC0 = 0 turns on the LED-enable transistor, so the LED on PA3 (D4) lights."}, {"id": "F5", "src": "Final review Q5", "q": "This code displays text in Morse code, as in your lab. What is the text? (setup: PORTA all outputs, PORTC_DIR = 0b00100001, PORTC_OUT = 0b11111110)<pre>// LED on = PORTA_OUT 0x00, off = 0xFF\non 200, off 600\non 200, off 200, on 600, off 600\non 200, off 200, on 200, off 200, on 200, off 600\non 600, off 200, on 200, off 200, on 600, off 200, on 600, off 1400<\/pre>", "img": null, "a": "EASY", "e": "LED is on when PORTA_OUT = 0. On 200 = dot, on 600 = dash; off 600 ends a letter, off 1400 ends the word. · | ·− | ··· | −·−− = E A S Y."}, {"id": "P16", "src": "Practice Q16", "q": "Same idea with #define dit 200 and PORTC_OUT bit 0 (0 = LED on). What is the text?<pre>on 3*dit, off 3*dit\non dit,   off 3*dit\non dit, off dit, on dit, off dit, on dit, off 3*dit\non 3*dit, off 7*dit<\/pre>", "img": null, "a": "TEST", "e": "− | · | ··· | − = T E S T. Dash = 3 dits on, letter gap = 3 dits off, word gap = 7 dits off."}, {"id": "PQ30", "src": "Practice set Q30 · Morse", "q": "This code blinks Morse (dit = 200 ms). What is the text?<br><pre>// on 3·dit, off 3·dit        → dash, letter gap\n// on 1·dit, off 3·dit        → dot, letter gap\n// on 1, off 1, on 1, off 1, on 1, off 3 → dot dot dot\n// on 3·dit, off 7·dit        → dash, word gap\n<\/pre>", "img": null, "a": "TEST", "e": "– = T, · = E, ··· = S, – = T."}, {"id": "PQ17", "src": "Practice set Q17 · Ports & LEDs", "q": "Same code as Q16. Which LED can be illuminated? (D1–D9)", "img": null, "a": "D9", "e": "PORTE_OUT bit 3 drives D9 on the project board."}, {"id": "X8-0", "src": "Extra practice · TA-written, exam style", "q": "PORTA_OUT = 0b11011111 with all LEDs enabled. Which PORTA pin’s LED is on?", "opts": ["PA0", "PA5", "PA2", "PA7"], "c": [1], "a": "PA5", "e": "Only bit 5 is 0, and the LEDs are active-low."}, {"id": "X8-1", "src": "Extra practice · TA-written, exam style", "q": "Morse ‘SOS’ with a 200 ms dot: how long is one dash?", "opts": ["200 ms", "400 ms", "600 ms", "1400 ms"], "c": [2], "a": "600 ms", "e": "A dash is 3 dot-units: 600 ms."}, {"id": "X8-2", "src": "Extra practice · TA-written, exam style", "q": "What does `_delay_ms(500);` do?", "opts": ["Waits 0.5 s", "Waits 500 s", "Blinks an LED", "Sets a timer interrupt"], "c": [0], "a": "Waits 0.5 s", "e": "It is a busy-wait delay of 500 milliseconds."}, {"id": "X8-3", "src": "Extra practice · TA-written, exam style", "q": "Which C line turns on Q5 (PC0, active-low) without changing other PORTC bits set to 1?", "opts": ["PORTC_OUT = 0b11111110;", "PORTC_OUT = 0b00000001;", "PORTC_DIR = 0;", "PORTC_OUT = 1;"], "c": [0], "a": "PORTC_OUT = 0b11111110;", "e": "Bit 0 = 0 turns the pnp transistor on; the other bits stay 1."}],'ese123-lab8-exam');})();
+</script>
+</section>
+<!--XQ-END-->
 <section class="lab" id="formulas">
   <h2>8 · Formula sheet</h2>
   <div class="fgrid" id="formulasHost"></div>
